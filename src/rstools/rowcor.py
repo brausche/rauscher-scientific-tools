@@ -41,7 +41,8 @@ def rowcor(D, n_out=4, top_only=False, sigrej=4.0, return_R=False, *, nout=None)
     Notes
     -----
     Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
-    Scientific LLC. Implementation and documentation assisted by Gemini AI.
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     if nout is not None:
         warnings.warn(

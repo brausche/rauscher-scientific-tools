@@ -44,6 +44,11 @@ def robust_savgol(
     D_smooth : ndarray
         Smoothed array matching the shape and backend of D. The dtype matches
         D for floating-point input and is float32 for integer input.
+    Notes
+    -----
+    Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     # Enforce odd window length
     if window_length % 2 == 0:
@@ -185,6 +190,11 @@ def robust_gaussian_filter1d(
         shape as ``x``. Where the kernel covers no valid samples, the output
         is the median of the valid samples along ``axis`` (NaN if there are
         none, or 0 when ``nsigma`` is None).
+    Notes
+    -----
+    Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     xp = get_backend(x)
     x = xp.asarray(x)

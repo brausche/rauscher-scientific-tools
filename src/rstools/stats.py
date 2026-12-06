@@ -38,7 +38,8 @@ def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_
     Notes
     -----
     1) Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
-       Scientific LLC. Implementation and documentation assisted by Gemini AI.
+       Scientific LLC. Implementation and documentation assisted by AI
+       (Claude and Gemini).
     2) When the number of samples being reduced exceeds ``max_samples``, the
        statistics are estimated from a random subsample (drawn with
        replacement) of ``max_samples`` points, so the result is an estimate
@@ -143,7 +144,8 @@ def rmean(x, n_sigma=3.0, axis=None, keepdims=False, max_samples=10000, return_s
     Notes
     -----
     Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
-    Scientific LLC. Implementation and documentation assisted by Gemini AI.
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     xp = get_backend(x)
     x = xp.asarray(x)

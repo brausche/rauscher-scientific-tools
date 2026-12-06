@@ -44,7 +44,8 @@ class Legendre:
     Notes
     -----
     1) Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
-       Scientific LLC. Implementation and documentation assisted by Gemini AI.
+       Scientific LLC. Implementation and documentation assisted by AI
+       (Claude and Gemini).
     2) This algorithm treats the last RESET frame as frame zero. By default it assumes
        no data is returned. For e.g. JWST NIRCam files having 10 up-the-ramp frames,
        set nz = 11 and leave drop_first = 1 (the default).

@@ -28,6 +28,11 @@ def to_timeseries(
     -------
     timeseries : array_like
         Array of shape ``(nz, n_out, ny * (nx // n_out))`` ordered by sample clock.
+    Notes
+    -----
+    Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     if cube.ndim != 3:
         raise ValueError(f"Expected a 3D array (nz, ny, nx), got shape {cube.shape}.")
@@ -69,6 +74,11 @@ def from_timeseries(
     -------
     cube : array_like
         Spatial datacube of shape ``(nz, ny, n_out * w_out)``.
+    Notes
+    -----
+    Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     if timeseries.ndim != 3:
         raise ValueError(

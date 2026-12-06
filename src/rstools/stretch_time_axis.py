@@ -18,6 +18,11 @@ def stretch_time_axis(D, n_target: int = 655360, order: int = 1):
     -------
     D_stretched : ndarray
         Stretched array with shape (nz, n_out, n_target) in identical dtype and backend.
+    Notes
+    -----
+    Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
     """
     xp = get_backend(D)
     dtype = D.dtype
