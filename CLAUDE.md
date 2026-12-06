@@ -42,8 +42,10 @@ by Rauscher Scientific LLC. Package source is in `src/rstools/`, tests in `tests
 ## Code style
 
 - NumPy-style docstrings with Parameters / Returns, and Notes where useful.
-  Algorithm credit: "Algorithm designed by Bernard J. Rauscher, Principal Scientist,
-  Rauscher Scientific LLC."
+  Credit line for the Notes section: "Algorithm designed by Bernard J. Rauscher,
+  Principal Scientist, Rauscher Scientific LLC. Implementation and documentation
+  assisted by AI (Claude and Gemini)." The algorithms are the author's; AI assists
+  only with coding and documentation.
 - New public functions are imported in `__init__.py` and listed in `__all__`.
 - The version lives only in `src/rstools/__init__.py` (`__version__`).
 - Prefer adding a parameter with a deprecated alias over renaming a public argument
