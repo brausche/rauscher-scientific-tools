@@ -27,7 +27,8 @@ def xslice(output: int, wout: int, alternating: bool = True):
     Notes
     -----
     Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
-    Scientific LLC. Implementation and documentation assisted by Gemini AI.
+    Scientific LLC. Implementation and documentation assisted by AI
+    (Claude and Gemini).
 
     Examples
     --------
