@@ -13,12 +13,27 @@ authors = [
 ]
 license = { text = "MIT" }
 dependencies = [
-    "cupy>=14.0.1",
     "numpy>=1.22.0",
+    "scipy>=1.8",
 ]
+
+# GPU support is optional. Install the extra that matches your CUDA version:
+#   pip install "rauscher-scientific-tools[gpu-cuda12]"
+#   pip install "rauscher-scientific-tools[gpu-cuda13]"
+# Without it, everything runs on the CPU.
+[project.optional-dependencies]
+gpu-cuda12 = ["cupy-cuda12x>=14.0.1"]
+gpu-cuda13 = ["cupy-cuda13x>=14.0.1"]
+test = ["pytest>=7"]
 
 [tool.setuptools.dynamic]
 version = {attr = "rstools.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "gpu: tests that need a CUDA GPU (skipped automatically when none is available)",
+]

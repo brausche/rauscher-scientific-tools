@@ -1,17 +1,11 @@
+import warnings
+
 import numpy as np
-import scipy.ndimage as cpu_ndimage
 from scipy.signal import savgol_coeffs
 
-from ._backend import HAS_GPU, cp, get_backend, to_cpu
-from .stats import mad  # update to match where mad is defined in your package
+from ._backend import get_backend, get_ndimage, to_cpu
+from .stats import mad
 
-if HAS_GPU:
-    import cupyx.scipy.ndimage as cpx_ndimage
-else:
-    cpx_ndimage = None
-
-_np_gaussian_filter1d = cpu_ndimage.gaussian_filter1d
-_cp_gaussian_filter1d = cpx_ndimage.gaussian_filter1d if cpx_ndimage else None
 
 def robust_savgol(
     D,
@@ -30,8 +24,9 @@ def robust_savgol(
     Parameters
     ----------
     D : ndarray
-        Ramp datacube with shape (nz, nout, npix) or 2D frame (nout, npix),
-        residing in CPU host RAM (NumPy) or GPU VRAM (CuPy).
+        Ramp datacube with shape (nz, n_out, npix) or 2D frame (n_out, npix),
+        residing in CPU host RAM (NumPy) or GPU VRAM (CuPy). Integer input is
+        promoted to float32.
     window_length : int, optional
         Odd integer defining the filter window length along the pixel axis.
         Default is 17 (closest symmetric odd integer to 16).
@@ -41,27 +36,31 @@ def robust_savgol(
         Sigma threshold for Hampel outlier rejection. Default is 3.5.
     in_place : bool, optional
         If True, writes smoothed results directly back into D. If False,
-        allocates a new array for the output. Default is False.
+        allocates a new array for the output. Default is False. Requires a
+        floating-point D.
 
     Returns
     -------
     D_smooth : ndarray
-        Smoothed array matching the shape and backend of D.
+        Smoothed array matching the shape and backend of D. The dtype matches
+        D for floating-point input and is float32 for integer input.
     """
     # Enforce odd window length
     if window_length % 2 == 0:
         window_length += 1
 
     xp = get_backend(D)
-    dtype = D.dtype
+    ndimage = get_ndimage(D)
 
-    # Dispatch to GPU or CPU ndimage
-    if HAS_GPU and isinstance(D, cp.ndarray):
-        ndimage = cpx_ndimage
-    else:
-        ndimage = cpu_ndimage
+    # Work in floating point: integer weights would round to zero
+    is_float = xp.issubdtype(D.dtype, xp.floating)
+    if in_place and not is_float:
+        raise ValueError(
+            f"in_place=True requires a floating-point array, got dtype {D.dtype}."
+        )
+    dtype = D.dtype if is_float else np.dtype(np.float32)
 
-    # Precompute Savitzky-Golay FIR convolution kernel in float32
+    # Precompute Savitzky-Golay FIR convolution kernel in the working dtype
     raw_coeffs = savgol_coeffs(window_length, polyorder)
     sg_weights = xp.asarray(raw_coeffs, dtype=dtype)
 
@@ -71,7 +70,7 @@ def robust_savgol(
     eps = xp.array(1e-6, dtype=dtype)
 
     # Prepare output buffer
-    out = D if in_place else xp.empty_like(D)
+    out = D if in_place else xp.empty(D.shape, dtype=dtype)
 
     # Handle 2D (nout, npix) or 3D (nz, nout, npix)
     is_3d = D.ndim == 3
@@ -79,6 +78,8 @@ def robust_savgol(
 
     for z in range(nz):
         frame = D[z] if is_3d else D
+        if not is_float:
+            frame = frame.astype(dtype)
 
         # --- Stage 1: Hampel Filter along fast-scan axis (axis 1) ---
         # 1. Rolling median along time stream
@@ -86,10 +87,10 @@ def robust_savgol(
 
         # 2. Rolling MAD
         dev = xp.abs(frame - med)
-        mad = ndimage.median_filter(dev, size=(1, window_length), mode="nearest") * scale_mad
+        rolling_mad = ndimage.median_filter(dev, size=(1, window_length), mode="nearest") * scale_mad
 
         # 3. Detect outliers and substitute with local median
-        threshold = sigma_thresh * xp.maximum(mad, eps)
+        threshold = sigma_thresh * xp.maximum(rolling_mad, eps)
         is_outlier = dev > threshold
         cleaned_frame = xp.where(is_outlier, med, frame)
 
@@ -181,12 +182,14 @@ def robust_gaussian_filter1d(
     -------
     out : ndarray
         Smoothed array on the same backend (NumPy or CuPy) and with the same
-        shape as ``x``.
+        shape as ``x``. Where the kernel covers no valid samples, the output
+        is the median of the valid samples along ``axis`` (NaN if there are
+        none, or 0 when ``nsigma`` is None).
     """
     xp = get_backend(x)
-    gf1d = _cp_gaussian_filter1d if (HAS_GPU and xp is cp) else _np_gaussian_filter1d
-
     x = xp.asarray(x)
+    gf1d = get_ndimage(x).gaussian_filter1d
+
     is_float = xp.issubdtype(x.dtype, xp.floating)
     work_dtype = x.dtype if is_float else xp.float32
     itemsize = np.dtype(work_dtype).itemsize
@@ -198,9 +201,9 @@ def robust_gaussian_filter1d(
 
     if bad_mask is not None:
         mask_arr = (
-            xp.asarray(bad_mask, dtype=bool)
-            if (HAS_GPU and xp is cp)
-            else np.asarray(to_cpu(bad_mask), dtype=bool)
+            np.asarray(to_cpu(bad_mask), dtype=bool)
+            if xp is np
+            else xp.asarray(bad_mask, dtype=bool)
         )
         mask_moved = xp.moveaxis(xp.broadcast_to(mask_arr, x.shape), axis, -1)
     else:
@@ -208,6 +211,7 @@ def robust_gaussian_filter1d(
 
     zero = xp.zeros((), dtype=work_dtype)
     one = xp.ones((), dtype=work_dtype)
+    nan = xp.full((), xp.nan, dtype=work_dtype)
 
     batch_shape = x_moved.shape[:-1]
     axis_len = x_moved.shape[-1]
@@ -223,16 +227,26 @@ def robust_gaussian_filter1d(
             valid &= ~mask_moved[slc]
 
         if nsigma is not None:
-            x_clean = xp.where(valid, x_c, zero) if (is_float or mask_moved is not None) else x_c
-            mad_val, med = mad(
-                x_clean,
-                axis=-1,
-                keepdims=True,
-                scale='normal',
-                max_samples=max_samples,
-                return_median=True,
-                seed=seed,
-            )
+            # Statistics come from valid samples only. Invalid samples are set
+            # to NaN and ignored; filling them with zeros would bias the median
+            # and MAD toward zero. The NaN-aware path is slower, so it is used
+            # only when the chunk actually contains invalid samples.
+            any_invalid = not bool(valid.all())
+            x_clean = xp.where(valid, x_c, nan) if any_invalid else x_c
+            with warnings.catch_warnings():
+                # Rows with no valid samples give NaN statistics; they fall
+                # back to NaN output below.
+                warnings.simplefilter("ignore", RuntimeWarning)
+                mad_val, med = mad(
+                    x_clean,
+                    axis=-1,
+                    keepdims=True,
+                    scale='normal',
+                    max_samples=max_samples,
+                    return_median=True,
+                    seed=seed,
+                    ignore_nan=any_invalid,
+                )
             valid &= xp.abs(x_c - med) <= (nsigma * mad_val)
             del x_clean
         else:
