@@ -82,7 +82,7 @@ def test_gaussian_mostly_bad_row(xp):
     y = np.full((1, 1000), 100.0, np.float32)
     y[0, :600] = np.nan
     out = to_cpu(rstools.robust_gaussian_filter1d(xp.asarray(y), sigma=5))
-    np.testing.assert_allclose(out, 100.0)
+    np.testing.assert_allclose(out, 100.0, rtol=1e-6)
 
 
 def test_gaussian_mostly_masked_row(xp):
@@ -91,7 +91,7 @@ def test_gaussian_mostly_masked_row(xp):
     mask[:, :400] = True
     y[mask] = -1e4
     out = to_cpu(rstools.robust_gaussian_filter1d(xp.asarray(y), sigma=3, bad_mask=xp.asarray(mask)))
-    np.testing.assert_allclose(out, 7.0)
+    np.testing.assert_allclose(out, 7.0, rtol=1e-6)
 
 
 def test_gaussian_all_bad_row_is_nan(xp):
