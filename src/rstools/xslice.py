@@ -32,7 +32,7 @@ def xslice(output: int, wout: int, alternating: bool = True):
     Examples
     --------
     >>> # Extract channel 1 (cols 64 to 127) in chronological readout order (127 down to 64)
-    >>> s = hxrg_slice(output=1, wout=64)
+    >>> s = xslice(output=1, wout=64)
     >>> s
     slice(127, 63, -1)
     """

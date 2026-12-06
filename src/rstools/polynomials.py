@@ -1,6 +1,6 @@
 import numpy as np
 
-from ._backend import get_backend, to_cpu, to_gpu
+from ._backend import HAS_GPU, get_backend, is_gpu_array, to_cpu, to_gpu
 
 
 class Legendre:
@@ -18,6 +18,11 @@ class Legendre:
     use_gpu : bool, optional
         If True and a GPU is available, place matrices in GPU VRAM (CuPy).
         If False, retain them in host system RAM (NumPy). Default is True.
+        Ignored when ``like`` is given.
+    like : ndarray, optional
+        If given, place the matrices on the same device as this array (GPU for
+        a CuPy array, CPU for a NumPy array), matching the package convention
+        that work follows the data. Recommended over ``use_gpu``.
 
     Attributes
     ----------
@@ -43,9 +48,17 @@ class Legendre:
     2) This algorithm treats the last RESET frame as frame zero. By default it assumes
        no data is returned. For e.g. JWST NIRCam files having 10 up-the-ramp frames,
        set nz = 11 and leave drop_first = 1 (the default).
+    3) The matrices must live on the same device as the data they are applied
+       to. Construct with ``Legendre(nz, like=D)``, or call ``L.match(D)``
+       to move an existing instance to ``D``'s device.
+
+    Examples
+    --------
+    >>> L = Legendre(nz=11, deg=1, like=D)   # D has shape (nz - drop_first, ...)
+    >>> coeffs = L.F @ D.reshape(D.shape[0], -1)
     """
 
-    def __init__(self, nz: int, deg: int = 1, drop_first: int = 1, use_gpu: bool = True):
+    def __init__(self, nz: int, deg: int = 1, drop_first: int = 1, use_gpu: bool = True, like=None):
         # Save params
         self.nz = nz
         self.deg = deg
@@ -77,7 +90,9 @@ class Legendre:
         M_cpu = M_cpu.astype(np.float32)
 
         # Store arrays on requested target device (GPU or CPU)
-        target = to_gpu if use_gpu else to_cpu
+        if like is not None:
+            use_gpu = is_gpu_array(like)
+        target = to_gpu if (use_gpu and HAS_GPU) else to_cpu
         self.x = target(x_cpu)
         self.B = target(B_cpu)
         self.F = target(F_cpu)
@@ -98,6 +113,10 @@ class Legendre:
         self.F = to_gpu(self.F)
         self.M = to_gpu(self.M)
         return self
+
+    def match(self, D):
+        """Move all operator matrices to the device holding ``D``, in-place."""
+        return self.to_gpu() if is_gpu_array(D) else self.to_cpu()
 
     @property
     def backend(self):

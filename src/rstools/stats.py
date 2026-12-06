@@ -1,7 +1,8 @@
 from ._backend import get_backend
 
 
-def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_median=False, seed=0):
+def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_median=False, seed=0,
+        ignore_nan=False):
     """
     Compute the Median Absolute Deviation (MAD).
 
@@ -16,12 +17,16 @@ def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_
     scale : {'normal', None} or float, optional
         Scale factor for the output. 'normal' applies the standard normal 
         consistency factor (~1.4826). Default is 'normal'.
-    max_samples : int, optional
-        Maximum sample limit before subsampling is applied. Default is 10000.
+    max_samples : int or None, optional
+        Maximum sample limit before subsampling is applied. None disables
+        subsampling. Default is 10000.
     return_median : bool, optional
         If True, returns a tuple of (mad_val, med). Default is False.
     seed : int or None, optional
         Random seed for subsampling generator. Default is 0.
+    ignore_nan : bool, optional
+        If True, NaN values are ignored (``nanmedian`` is used). Use this to
+        exclude masked or bad samples by setting them to NaN. Default is False.
 
     Returns
     -------
@@ -32,11 +37,19 @@ def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_
 
     Notes
     -----
-    Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
-    Scientific LLC. Implementation and documentation assisted by Gemini AI.
+    1) Algorithm designed by Bernard J. Rauscher, Principal Scientist, Rauscher
+       Scientific LLC. Implementation and documentation assisted by Gemini AI.
+    2) When the number of samples being reduced exceeds ``max_samples``, the
+       statistics are estimated from a random subsample (drawn with
+       replacement) of ``max_samples`` points, so the result is an estimate
+       rather than the exact MAD. Pass ``max_samples=None`` for the exact value.
+    3) NumPy and CuPy use different random number generators, so for
+       subsampled inputs the same data and ``seed`` give slightly different
+       results on CPU and GPU. Results agree exactly when no subsampling occurs.
     """
     xp = get_backend(x)
     x = xp.asarray(x)
+    median = xp.nanmedian if ignore_nan else xp.median
     orig_ndim = x.ndim
 
     # Determine reduction size
@@ -50,7 +63,7 @@ def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_
             total_size *= x.shape[a]
 
     # Apply random subsampling if exceeding sample threshold
-    if total_size > max_samples:
+    if max_samples is not None and total_size > max_samples:
         rng = xp.random.default_rng(seed)
         if axis is None:
             idx = rng.integers(0, total_size, size=max_samples)
@@ -68,9 +81,9 @@ def mad(x, axis=None, keepdims=False, scale='normal', max_samples=10000, return_
         calc_axis = reduction_axes
 
     # Compute median and absolute deviation
-    med = xp.median(x_sub, axis=calc_axis, keepdims=True)
+    med = median(x_sub, axis=calc_axis, keepdims=True)
     dev = xp.abs(x_sub - med)
-    mad_val = xp.median(dev, axis=calc_axis, keepdims=True)
+    mad_val = median(dev, axis=calc_axis, keepdims=True)
 
     # Scale factor
     if scale == 'normal':
@@ -110,7 +123,7 @@ def rmean(x, n_sigma=3.0, axis=None, keepdims=False, max_samples=10000, return_s
         Axis or axes along which to compute statistics. Default is None.
     keepdims : bool, optional
         If True, reduced axes are retained with size 1. Default is False.
-    max_samples : int, optional
+    max_samples : int or None, optional
         Maximum sample limit passed to mad. Default is 10000.
     return_std : bool, optional
         If True, returns a tuple of (mean_val, std_val). Default is False.
@@ -122,7 +135,10 @@ def rmean(x, n_sigma=3.0, axis=None, keepdims=False, max_samples=10000, return_s
     mean_val : ndarray or scalar
         Robust sigma-clipped mean.
     std_val : ndarray or scalar, optional
-        Robust standard deviation of unclipped elements, returned if return_std is True.
+        Standard deviation of the elements that survive clipping, returned if
+        return_std is True. Because the tails beyond ``n_sigma`` are removed,
+        this underestimates the true sigma of a Gaussian distribution (by about
+        1.3% at ``n_sigma=3``); no correction factor is applied.
 
     Notes
     -----
