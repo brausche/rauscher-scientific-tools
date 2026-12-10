@@ -56,3 +56,13 @@ def test_stretch_parity(cube):
     ts = rstools.to_timeseries(cube, n_out=4)
     cpu, gpu = _both(rstools.stretch_time_axis, ts, n_target=1300)
     np.testing.assert_allclose(to_cpu(gpu), cpu, rtol=1e-5, atol=1e-3)
+
+
+def test_flag_outliers_parity():
+    rng = np.random.default_rng(3)
+    x = (np.cumsum(rng.normal(size=(2, 4, 64 * 128)), axis=-1) * 0.3
+         + rng.normal(size=(2, 4, 64 * 128))).astype(np.float32)
+    x[0, 1, 1000] += 40
+    cpu = rstools.flag_outliers(x, 128, max_samples=None)
+    gpu = rstools.flag_outliers(to_gpu(x), 128, max_samples=None)
+    np.testing.assert_array_equal(to_cpu(gpu), cpu)
