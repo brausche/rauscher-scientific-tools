@@ -68,9 +68,9 @@ def test_flag_outliers_parity():
     np.testing.assert_array_equal(to_cpu(gpu), cpu)
 
 
-def test_gaussian_interpolation_parity():
+def test_gauss_fill_parity():
     rng = np.random.default_rng(4)
     x = rng.normal(size=(2, 4, 3000)).astype(np.float32)
     x[..., 500:540] = np.nan
-    gi = rstools.GaussianInterpolation(window=8)
-    np.testing.assert_allclose(to_cpu(gi.interp(to_gpu(x))), gi.interp(x), rtol=1e-4, atol=1e-5)
+    gf = rstools.GaussFill(window=8)
+    np.testing.assert_allclose(to_cpu(gf.fill(to_gpu(x))), gf.fill(x), rtol=1e-4, atol=1e-5)

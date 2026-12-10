@@ -4,7 +4,7 @@ Developed by Bernard J. Rauscher, Rauscher Scientific LLC.
 """
 
 from ._backend import FORCE_CPU, HAS_GPU, get_backend, get_ndimage, is_gpu_array, to_cpu, to_gpu
-from .gaussian_interp import GaussianInterpolation
+from .gauss_fill import GaussFill
 from .outliers import flag_outliers
 from .polynomials import Legendre
 from .readout import to_timeseries, from_timeseries
@@ -19,7 +19,7 @@ __version__ = "1.3.0"
 __all__ = [
     # Core Algorithms
     "flag_outliers",
-    "GaussianInterpolation",
+    "GaussFill",
     "from_timeseries",
     "mad",
     "rmean",

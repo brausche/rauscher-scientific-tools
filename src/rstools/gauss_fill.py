@@ -6,15 +6,17 @@ import scipy.fft
 from ._backend import get_backend
 
 
-class GaussianInterpolation:
+class GaussFill:
     """
-    Fill NaNs with a Gaussian-weighted average of the surrounding valid samples.
+    Gaussian fill: replace NaNs with a Gaussian-weighted average of the surrounding
+    valid samples.
 
     Each missing sample is replaced by the average of the valid samples along the
     last axis, weighted by a Gaussian of standard deviation ``window`` centered on
-    it (normalized convolution). Valid samples are returned unchanged. The
-    convolutions are done with FFTs, on the GPU for CuPy input and on the CPU for
-    NumPy input. Useful as a starting guess for iterative Fourier interpolation.
+    it (normalized convolution). Valid samples are returned unchanged. This is a
+    local weighted average, not an interpolation. The convolutions are done with
+    FFTs, on the GPU for CuPy input and on the CPU for NumPy input. Useful as a
+    starting guess for iterative Fourier interpolation.
 
     Parameters
     ----------
@@ -44,8 +46,8 @@ class GaussianInterpolation:
 
     Examples
     --------
-    >>> gi = GaussianInterpolation(window=5)
-    >>> filled = gi.interp(D)  # D: (..., n), NaN where samples are missing
+    >>> gf = GaussFill(window=5)
+    >>> filled = gf.fill(D)  # D: (..., n), NaN where samples are missing
     """
 
     def __init__(self, window, truncate=4.0, min_weight=1e-3, fill_value=0.0):
@@ -72,7 +74,7 @@ class GaussianInterpolation:
             self._kernels[key] = self._fft(xp).rfft(g)
         return self._kernels[key]
 
-    def interp(self, D):
+    def fill(self, D):
         """
         Fill the NaNs in ``D``.
 
