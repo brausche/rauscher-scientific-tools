@@ -4,6 +4,7 @@ Developed by Bernard J. Rauscher, Rauscher Scientific LLC.
 """
 
 from ._backend import FORCE_CPU, HAS_GPU, get_backend, get_ndimage, is_gpu_array, to_cpu, to_gpu
+from .gauss_fill import GaussFill
 from .outliers import flag_outliers
 from .polynomials import Legendre
 from .readout import to_timeseries, from_timeseries
@@ -13,11 +14,12 @@ from .stats import mad, rmean
 from .stretch_time_axis import stretch_time_axis
 from .xslice import xslice
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 __all__ = [
     # Core Algorithms
     "flag_outliers",
+    "GaussFill",
     "from_timeseries",
     "mad",
     "rmean",
