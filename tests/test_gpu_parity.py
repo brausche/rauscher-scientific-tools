@@ -78,5 +78,6 @@ def test_gauss_fill_parity():
 
 def test_lowpass_cosine_parity():
     freq = np.fft.rfftfreq(100_000, d=1e-5)
-    np.testing.assert_array_equal(to_cpu(rstools.lowpass_cosine(to_gpu(freq), 2000.0, 300.0)),
-                                  rstools.lowpass_cosine(freq, 2000.0, 300.0))
+    # GPU and CPU cos differ in the last bit (~1e-16), so compare with a tolerance
+    np.testing.assert_allclose(to_cpu(rstools.lowpass_cosine(to_gpu(freq), 2000.0, 300.0)),
+                               rstools.lowpass_cosine(freq, 2000.0, 300.0), rtol=0, atol=1e-12)
