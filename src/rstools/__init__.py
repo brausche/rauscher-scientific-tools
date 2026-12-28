@@ -4,7 +4,7 @@ Developed by Bernard J. Rauscher, Rauscher Scientific LLC.
 """
 
 from ._backend import FORCE_CPU, HAS_GPU, get_backend, get_ndimage, is_gpu_array, to_cpu, to_gpu
-from .filters import cosine_lowpass
+from .filters import lowpass_cosine
 from .gauss_fill import GaussFill
 from .outliers import flag_outliers
 from .polynomials import Legendre
@@ -21,7 +21,7 @@ __all__ = [
     # Core Algorithms
     "flag_outliers",
     "GaussFill",
-    "cosine_lowpass",
+    "lowpass_cosine",
     "from_timeseries",
     "mad",
     "rmean",

@@ -1,7 +1,7 @@
 from ._backend import get_backend
 
 
-def cosine_lowpass(freq, f_cut, width):
+def lowpass_cosine(freq, f_cut, width):
     """
     Raised-cosine low-pass filter response.
 
@@ -52,7 +52,7 @@ def cosine_lowpass(freq, f_cut, width):
     --------
     >>> import numpy as np
     >>> freq = np.fft.rfftfreq(1000, d=1e-5)        # 100 kHz pixel rate
-    >>> f = cosine_lowpass(freq, f_cut=2000.0, width=500.0)
+    >>> f = lowpass_cosine(freq, f_cut=2000.0, width=500.0)
     >>> f[0], f[-1]
     (np.float64(1.0), np.float64(0.0))
     """
