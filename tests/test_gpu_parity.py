@@ -74,3 +74,9 @@ def test_gauss_fill_parity():
     x[..., 500:540] = np.nan
     gf = rstools.GaussFill(window=8)
     np.testing.assert_allclose(to_cpu(gf.fill(to_gpu(x))), gf.fill(x), rtol=1e-4, atol=1e-5)
+
+
+def test_lowpass_cosine_parity():
+    freq = np.fft.rfftfreq(100_000, d=1e-5)
+    np.testing.assert_array_equal(to_cpu(rstools.lowpass_cosine(to_gpu(freq), 2000.0, 300.0)),
+                                  rstools.lowpass_cosine(freq, 2000.0, 300.0))
