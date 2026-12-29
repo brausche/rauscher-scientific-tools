@@ -11,11 +11,12 @@ from .polynomials import Legendre
 from .readout import to_timeseries, from_timeseries
 from .robust_filters import robust_gaussian_filter1d, robust_savgol
 from .rowcor import rowcor
+from .staging import stage_files
 from .stats import mad, rmean
 from .stretch_time_axis import stretch_time_axis
 from .xslice import xslice
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 
 __all__ = [
     # Core Algorithms
@@ -30,6 +31,8 @@ __all__ = [
     "robust_gaussian_filter1d",
     "robust_savgol",
     "stretch_time_axis",
+    # File Utilities
+    "stage_files",
     "to_timeseries",
     "xslice",
     # Device / Backend Utilities
